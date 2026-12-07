@@ -1,0 +1,198 @@
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+@import 'material-icons/iconfont/material-icons.css';
+
+.mat-icon,
+.material-icons {
+  font-family: 'Material Icons' !important;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+:root {
+  --primary-navy: #1f3864;
+  --primary-navy-dark: #152849;
+  --primary-blue: #356ac3;
+  --surface-white: #ffffff;
+  --bg-app: #f4f6fa;
+  --receipt-green: #16a36a;
+  --issue-orange: #f59e0b;
+  --low-amber: #f5b942;
+  --critical-red: #dc3545;
+  --text-primary: #1a2436;
+  --text-secondary: #5c6b80;
+  --border-subtle: #e5e9f2;
+  --card-shadow: 0 2px 10px rgba(31, 56, 100, 0.06);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--primary-navy);
+  letter-spacing: -0.02em;
+}
+
+.page-subtitle {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.enterprise-card {
+  background: var(--surface-white);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  padding: 20px;
+}
+
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.table-toolbar .search-field {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.table-toolbar .filter-field {
+  flex: 0 1 200px;
+  min-width: 170px;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+}
+
+.full-width-table {
+  width: 100%;
+  background: var(--surface-white);
+}
+
+.full-width-table th.mat-mdc-header-cell {
+  background-color: #f8f9fc;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.full-width-table td.mat-mdc-cell {
+  font-size: 13.5px;
+  color: var(--text-primary);
+  border-bottom: 1px solid #f0f2f7;
+}
+
+.full-width-table tr.mat-mdc-row:hover {
+  background-color: #f8faff;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--text-secondary);
+}
+
+.empty-state mat-icon {
+  font-size: 42px;
+  width: 42px;
+  height: 42px;
+  color: #b5c0d0;
+  margin-bottom: 8px;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 48px 16px;
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  margin-bottom: 16px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.btn-primary-navy {
+  background-color: var(--primary-blue) !important;
+  color: #ffffff !important;
+}
+
+.btn-receipt-green {
+  background-color: var(--receipt-green) !important;
+  color: #ffffff !important;
+}
+
+.btn-issue-orange {
+  background-color: var(--issue-orange) !important;
+  color: #ffffff !important;
+}
+
+.snackbar-success {
+  --mdc-snackbar-container-color: #16a36a;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}
+
+.snackbar-error {
+  --mdc-snackbar-container-color: #dc3545;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}
+
+/* Compact Material Form Fields inside toolbars */
+.compact-field .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+
+.numeric-cell {
+  font-variant-numeric: tabular-nums;
+}

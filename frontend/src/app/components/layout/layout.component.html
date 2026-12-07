@@ -1,0 +1,139 @@
+<mat-sidenav-container class="app-shell">
+  <mat-sidenav
+    class="app-sidebar"
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="sidenavOpened()"
+    (closedStart)="sidenavOpened.set(false)"
+  >
+    <div class="sidebar-brand" routerLink="/dashboard" (click)="onNavClick()">
+      <div class="brand-icon-wrap">
+        <mat-icon>warehouse</mat-icon>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">Warehouse</span>
+        <span class="brand-subtitle">Inventory</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a
+        *ngFor="let item of navItems()"
+        class="sidebar-link"
+        [routerLink]="item.route"
+        routerLinkActive="active-link"
+        (click)="onNavClick()"
+      >
+        <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+        <span>{{ item.label }}</span>
+      </a>
+
+      <button type="button" class="sidebar-link sidebar-logout-btn" (click)="logout()">
+        <mat-icon class="nav-icon">logout</mat-icon>
+        <span>Logout</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="role-caption">
+        {{ authService.isAdmin() ? 'Inventory Controller' : 'Storekeeper Operations' }}
+      </div>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="app-main">
+    <mat-toolbar class="top-navbar">
+      <div class="navbar-left">
+        <button mat-icon-button (click)="toggleSidenav()" aria-label="Toggle navigation menu">
+          <mat-icon>menu</mat-icon>
+        </button>
+
+        <div class="global-search">
+          <mat-icon class="search-icon">search</mat-icon>
+          <input
+            type="text"
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="onGlobalSearch()"
+            placeholder="Search items, warehouses..."
+            aria-label="Search items and warehouses"
+          />
+          <button *ngIf="searchQuery" mat-icon-button class="clear-search" (click)="searchQuery = ''; onGlobalSearch()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="navbar-right">
+        <button
+          mat-icon-button
+          [matMenuTriggerFor]="alertsMenu"
+          (click)="refreshAlerts()"
+          matTooltip="Low Stock Alerts"
+          aria-label="Low stock notifications"
+        >
+          <mat-icon
+            [matBadge]="lowStockAlerts().length || null"
+            matBadgeColor="warn"
+            matBadgeSize="small"
+          >notifications</mat-icon>
+        </button>
+
+        <mat-menu #alertsMenu="matMenu" class="alerts-menu">
+          <div class="menu-header" (click)="$event.stopPropagation()">
+            <span>Low Stock Alerts ({{ lowStockAlerts().length }})</span>
+            <button mat-button color="primary" (click)="goToLowStockReport()">View All</button>
+          </div>
+          <div *ngIf="lowStockAlerts().length === 0" class="menu-empty">
+            All stock levels are healthy.
+          </div>
+          <button
+            mat-menu-item
+            *ngFor="let alert of lowStockAlerts().slice(0, 6)"
+            (click)="goToRestock(alert)"
+          >
+            <div class="alert-menu-row">
+              <div>
+                <div class="alert-item-name">{{ alert.itemName }}</div>
+                <div class="alert-meta">{{ alert.warehouseName }} &bull; {{ alert.availableQuantity }} / {{ alert.reorderLevel }} {{ alert.unit }}</div>
+              </div>
+              <app-status-badge [status]="alert.status"></app-status-badge>
+            </div>
+          </button>
+        </mat-menu>
+
+        <button
+          class="user-profile-btn"
+          [matMenuTriggerFor]="profileMenu"
+          *ngIf="authService.currentUser() as user"
+          aria-label="Account menu"
+        >
+          <div class="avatar-circle">{{ authService.userInitials() }}</div>
+          <div class="user-meta">
+            <span class="user-name">{{ user.fullName }}</span>
+            <span class="user-role">{{ user.role }}</span>
+          </div>
+          <mat-icon class="dropdown-chevron">expand_more</mat-icon>
+        </button>
+
+        <mat-menu #profileMenu="matMenu">
+          <button mat-menu-item routerLink="/profile">
+            <mat-icon>account_circle</mat-icon>
+            <span>My Profile</span>
+          </button>
+          <button mat-menu-item routerLink="/profile">
+            <mat-icon>lock_reset</mat-icon>
+            <span>Change Password</span>
+          </button>
+          <mat-divider></mat-divider>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon color="warn">logout</mat-icon>
+            <span>Logout</span>
+          </button>
+        </mat-menu>
+      </div>
+    </mat-toolbar>
+
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

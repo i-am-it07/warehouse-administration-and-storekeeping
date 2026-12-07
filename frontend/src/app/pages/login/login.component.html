@@ -1,0 +1,113 @@
+<div class="login-page">
+  <div class="login-container">
+    <!-- Left Branding Panel -->
+    <div class="brand-panel">
+      <div class="brand-badge">
+        <div class="logo-box">
+          <mat-icon>warehouse</mat-icon>
+        </div>
+        <div>
+          <h1>Warehouse Inventory</h1>
+          <p>Stock Movement Management System</p>
+        </div>
+      </div>
+
+      <div class="brand-highlights">
+        <h2>Centralized Storekeeping &amp; Inventory Control</h2>
+        <p class="lead">
+          Secure role-based operations for Inventory Controllers and Storekeepers with
+          real-time stock ledger tracking, receipt &amp; issue validation, and low-stock monitoring.
+        </p>
+        <ul class="feature-list">
+          <li><mat-icon>verified_user</mat-icon> Role-based access control (ADMIN &amp; STOREKEEPER)</li>
+          <li><mat-icon>sync_alt</mat-icon> Append-only stock movement ledger &amp; audit trail</li>
+          <li><mat-icon>shield</mat-icon> Concurrency-safe negative stock prevention</li>
+        </ul>
+      </div>
+
+      <div class="demo-box">
+        <div class="demo-title">Seeded Accounts (Click to Autofill)</div>
+        <div class="demo-actions">
+          <button type="button" class="demo-chip" (click)="fillDemoCredentials('admin', 'Admin@123')">
+            <strong>ADMIN</strong> &bull; admin / Admin&#64;123
+          </button>
+          <button type="button" class="demo-chip" (click)="fillDemoCredentials('storekeeper', 'Store@123')">
+            <strong>STOREKEEPER</strong> &bull; storekeeper / Store&#64;123
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Login Form Card -->
+    <div class="form-panel">
+      <div class="form-header">
+        <div class="mobile-logo">
+          <mat-icon>warehouse</mat-icon>
+          <span>Warehouse Inventory</span>
+        </div>
+        <h2>Sign in to your account</h2>
+        <p>Enter your username or email and password to continue</p>
+      </div>
+
+      <div *ngIf="errorMessage()" class="error-banner" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ errorMessage() }}</span>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="login-form">
+        <mat-form-field appearance="outline" class="full-field">
+          <mat-label>Email or Username</mat-label>
+          <mat-icon matPrefix>person_outline</mat-icon>
+          <input
+            matInput
+            formControlName="usernameOrEmail"
+            placeholder="e.g., admin or admin@warehouse.com"
+            autocomplete="username"
+          />
+          <mat-error *ngIf="form.controls.usernameOrEmail.hasError('required')">
+            Email or username is required
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-field">
+          <mat-label>Password</mat-label>
+          <mat-icon matPrefix>lock_outline</mat-icon>
+          <input
+            matInput
+            [type]="hidePassword() ? 'password' : 'text'"
+            formControlName="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+          >
+            <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          <mat-error *ngIf="form.controls.password.hasError('required')">
+            Password is required
+          </mat-error>
+        </mat-form-field>
+
+        <div class="form-options">
+          <mat-checkbox formControlName="rememberMe" color="primary">Remember me</mat-checkbox>
+        </div>
+
+        <button
+          mat-flat-button
+          type="submit"
+          class="login-btn"
+          [disabled]="loading()"
+        >
+          <mat-spinner *ngIf="loading()" diameter="20" class="btn-spinner"></mat-spinner>
+          <span *ngIf="!loading()">Sign In</span>
+          <span *ngIf="loading()">Authenticating...</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

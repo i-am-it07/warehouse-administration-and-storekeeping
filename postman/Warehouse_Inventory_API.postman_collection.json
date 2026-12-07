@@ -1,0 +1,260 @@
+{
+  "info": {
+    "_postman_id": "a7b9d2e1-4c3f-4e92-8b71-9a1e3c4d5f60",
+    "name": "Warehouse Inventory & Stock Movement System API",
+    "description": "Complete RBAC-secured REST API collection for the Warehouse Inventory and Stock Movement Management System (Spring Boot + Spring Security + JWT + MySQL).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{jwtToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "jwtToken", "value": "" },
+    { "key": "itemId", "value": "1" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "warehouseId", "value": "1" },
+    { "key": "supplierId", "value": "1" },
+    { "key": "userId", "value": "2" }
+  ],
+  "item": [
+    {
+      "name": "0. Authentication & Account",
+      "item": [
+        {
+          "name": "Login as ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('jwtToken', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"usernameOrEmail\": \"admin\",\n  \"password\": \"Admin@123\",\n  \"rememberMe\": true\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login as STOREKEEPER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('jwtToken', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"usernameOrEmail\": \"storekeeper\",\n  \"password\": \"Store@123\",\n  \"rememberMe\": false\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current Authenticated User (/me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Change Own Password",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"Store@123\",\n  \"newPassword\": \"StoreNew@123\",\n  \"confirmPassword\": \"StoreNew@123\"\n}" },
+            "url": "{{baseUrl}}/auth/change-password"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "1. User Management (ADMIN ONLY)",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users" }
+        },
+        {
+          "name": "Get User By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/{{userId}}" }
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Jordan Blake\",\n  \"username\": \"jordan.blake\",\n  \"email\": \"jordan@warehouse.com\",\n  \"password\": \"Store@1234\",\n  \"confirmPassword\": \"Store@1234\",\n  \"role\": \"STOREKEEPER\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Alex Rivera\",\n  \"username\": \"storekeeper\",\n  \"email\": \"storekeeper@warehouse.com\",\n  \"role\": \"STOREKEEPER\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Activate / Deactivate User",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"active\": false\n}" },
+            "url": "{{baseUrl}}/users/{{userId}}/status"
+          }
+        },
+        {
+          "name": "Reset User Password",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"newPassword\": \"ResetPass@123\",\n  \"confirmPassword\": \"ResetPass@123\"\n}" },
+            "url": "{{baseUrl}}/users/{{userId}}/reset-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Categories",
+      "item": [
+        { "name": "Get All Categories", "request": { "method": "GET", "url": "{{baseUrl}}/categories" } },
+        {
+          "name": "Create Category (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryName\": \"Hydraulic Fittings\"\n}" },
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "Update Category (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryName\": \"Hydraulic & Pneumatic Fittings\"\n}" },
+            "url": "{{baseUrl}}/categories/{{categoryId}}"
+          }
+        },
+        { "name": "Delete Category (ADMIN)", "request": { "method": "DELETE", "url": "{{baseUrl}}/categories/{{categoryId}}" } }
+      ]
+    },
+    {
+      "name": "3. Items",
+      "item": [
+        { "name": "Get All Items", "request": { "method": "GET", "url": "{{baseUrl}}/items?search=&categoryId=" } },
+        { "name": "Get Item By ID", "request": { "method": "GET", "url": "{{baseUrl}}/items/{{itemId}}" } },
+        {
+          "name": "Create Item (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemName\": \"Stainless Steel Flanges 2in\",\n  \"categoryId\": 1,\n  \"unit\": \"Units\",\n  \"reorderLevel\": 15,\n  \"unitPrice\": 34.50\n}" },
+            "url": "{{baseUrl}}/items"
+          }
+        },
+        {
+          "name": "Update Item (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemName\": \"Stainless Steel Flanges 2in\",\n  \"categoryId\": 1,\n  \"unit\": \"Units\",\n  \"reorderLevel\": 20,\n  \"unitPrice\": 36.00\n}" },
+            "url": "{{baseUrl}}/items/{{itemId}}"
+          }
+        },
+        { "name": "Delete Item (ADMIN)", "request": { "method": "DELETE", "url": "{{baseUrl}}/items/{{itemId}}" } }
+      ]
+    },
+    {
+      "name": "4. Warehouses & Suppliers",
+      "item": [
+        { "name": "Get All Warehouses", "request": { "method": "GET", "url": "{{baseUrl}}/warehouses" } },
+        {
+          "name": "Create Warehouse (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"warehouseName\": \"South Logistics Yard\",\n  \"location\": \"Industrial Corridor Plot 22\",\n  \"capacity\": 18000\n}" },
+            "url": "{{baseUrl}}/warehouses"
+          }
+        },
+        { "name": "Get All Suppliers", "request": { "method": "GET", "url": "{{baseUrl}}/suppliers" } },
+        {
+          "name": "Create Supplier (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"supplierName\": \"Titan Metals Corp.\",\n  \"contactPerson\": \"Suresh Nair\",\n  \"phone\": \"+91-9822334455\",\n  \"email\": \"orders@titanmetals.com\"\n}" },
+            "url": "{{baseUrl}}/suppliers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Stock Receipts & Issues",
+      "item": [
+        { "name": "Get All Stock Receipts", "request": { "method": "GET", "url": "{{baseUrl}}/stock-receipts" } },
+        {
+          "name": "Create Stock Receipt (ADMIN / STOREKEEPER)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemId\": {{itemId}},\n  \"warehouseId\": {{warehouseId}},\n  \"supplierId\": {{supplierId}},\n  \"quantity\": 10,\n  \"unitCost\": 30.00,\n  \"receiptDate\": \"2026-11-27\",\n  \"referenceNo\": \"RCPT-PM-001\"\n}" },
+            "url": "{{baseUrl}}/stock-receipts"
+          }
+        },
+        { "name": "Get All Stock Issues", "request": { "method": "GET", "url": "{{baseUrl}}/stock-issues" } },
+        {
+          "name": "Create Stock Issue (ADMIN / STOREKEEPER)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"itemId\": {{itemId}},\n  \"warehouseId\": {{warehouseId}},\n  \"quantity\": 4,\n  \"issueDate\": \"2026-11-27\",\n  \"issuedTo\": \"Assembly Line B\",\n  \"referenceNo\": \"ISS-PM-001\"\n}" },
+            "url": "{{baseUrl}}/stock-issues"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Stock, Movements, Reports & Dashboard",
+      "item": [
+        { "name": "Get Calculated Stock Levels", "request": { "method": "GET", "url": "{{baseUrl}}/stock" } },
+        { "name": "Get Stock Movements", "request": { "method": "GET", "url": "{{baseUrl}}/movements" } },
+        { "name": "Low Stock Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/low-stock" } },
+        { "name": "Stock by Item / Warehouse Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/stock-by-item" } },
+        { "name": "Movements Report", "request": { "method": "GET", "url": "{{baseUrl}}/reports/movements" } },
+        { "name": "Dashboard Summary", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/summary" } },
+        { "name": "Dashboard Recent Movements", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/recent-movements?limit=10" } },
+        { "name": "Dashboard Recent Receipts", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/recent-receipts?limit=5" } },
+        { "name": "Dashboard Recent Issues", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/recent-issues?limit=5" } },
+        { "name": "Dashboard Low Stock Alerts", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/low-stock" } }
+      ]
+    }
+  ]
+}

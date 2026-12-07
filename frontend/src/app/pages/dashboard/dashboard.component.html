@@ -1,0 +1,312 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ authService.isAdmin() ? 'Inventory Controller Dashboard' : 'Storekeeper Operations Dashboard' }}</h1>
+    <p class="page-subtitle">
+      {{ authService.isAdmin() ? 'Full Warehouse Oversight, Valuation & Administration' : 'Daily Stock Receipts, Issues & Availability Monitoring' }}
+    </p>
+  </div>
+  <div class="header-date">
+    <mat-icon>calendar_today</mat-icon>
+    <span>{{ now | date:'EEEE, MMMM d, y &bull; h:mm a' }}</span>
+  </div>
+</div>
+
+<div *ngIf="errorMessage()" class="error-banner">
+  <mat-icon>error_outline</mat-icon>
+  <span>{{ errorMessage() }}</span>
+  <button mat-button color="warn" (click)="loadDashboard()">Retry</button>
+</div>
+
+<div *ngIf="loading()" class="loading-container">
+  <mat-spinner diameter="44"></mat-spinner>
+</div>
+
+<ng-container *ngIf="!loading() && summary() as sum">
+  <!-- ADMIN KPI CARDS -->
+  <div class="kpi-grid" *ngIf="authService.isAdmin()">
+    <div class="kpi-card">
+      <div class="kpi-icon blue-bg"><mat-icon>inventory_2</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Total Items</span>
+        <span class="kpi-value">{{ sum.totalItems }}</span>
+        <span class="kpi-meta">{{ sum.totalWarehouses }} Warehouses &bull; {{ sum.totalSuppliers }} Suppliers</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon green-bg"><mat-icon>attach_money</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Total Stock Value</span>
+        <span class="kpi-value">{{ sum.totalStockValue | currency:'USD':'symbol':'1.2-2' }}</span>
+        <span class="kpi-meta">{{ sum.totalStockUnits | number }} Total Units</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon amber-bg"><mat-icon>warning</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Low Stock Count</span>
+        <span class="kpi-value">{{ sum.lowStockCount }}</span>
+        <span class="kpi-meta" [class.text-danger]="sum.lowStockCount > 0">
+          {{ sum.lowStockCount > 0 ? 'Reorder attention needed' : 'All items above reorder level' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon purple-bg"><mat-icon>swap_vert</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Recent Movements</span>
+        <span class="kpi-value">{{ sum.recentMovementsCount }}</span>
+        <span class="kpi-meta">Total ledger transactions</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOREKEEPER KPI CARDS -->
+  <div class="kpi-grid" *ngIf="authService.isStorekeeper()">
+    <div class="kpi-card">
+      <div class="kpi-icon blue-bg"><mat-icon>inventory_2</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Total Items</span>
+        <span class="kpi-value">{{ sum.totalItems }}</span>
+        <span class="kpi-meta">{{ sum.totalStockUnits | number }} Available Units</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon green-bg"><mat-icon>add_box</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Stock Receipts</span>
+        <span class="kpi-value">{{ sum.recentReceiptsCount }}</span>
+        <span class="kpi-meta">Recorded incoming deliveries</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon purple-bg"><mat-icon>outbox</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Stock Issues</span>
+        <span class="kpi-value">{{ sum.recentIssuesCount }}</span>
+        <span class="kpi-meta">Recorded outgoing dispatches</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon amber-bg"><mat-icon>warning</mat-icon></div>
+      <div class="kpi-body">
+        <span class="kpi-label">Low Stock Alerts</span>
+        <span class="kpi-value">{{ sum.lowStockCount }}</span>
+        <span class="kpi-meta" [class.text-danger]="sum.lowStockCount > 0">
+          {{ sum.lowStockCount > 0 ? 'Items below reorder level' : 'Stock levels healthy' }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle Grid: Low Stock Alerts & Recent Movements (Both Roles) -->
+  <div class="middle-grid">
+    <section class="enterprise-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <mat-icon class="title-icon amber-text">warning</mat-icon>
+          <h2>Low Stock Alerts</h2>
+        </div>
+        <a routerLink="/reports" [queryParams]="{ tab: 'low-stock' }" class="view-all-link">
+          View All <mat-icon>arrow_forward</mat-icon>
+        </a>
+      </div>
+
+      <div *ngIf="lowStockAlerts().length === 0" class="empty-state compact-empty">
+        <mat-icon>check_circle_outline</mat-icon>
+        <p>No low-stock items detected across warehouses.</p>
+      </div>
+
+      <div *ngIf="lowStockAlerts().length > 0" class="table-scroll">
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Item Name</th>
+              <th>Warehouse</th>
+              <th class="num-col">Available Qty</th>
+              <th class="num-col">Reorder Level</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of lowStockAlerts()">
+              <td class="strong-cell">{{ row.itemName }}</td>
+              <td>{{ row.warehouseName }}</td>
+              <td class="num-col">{{ row.availableQuantity }}</td>
+              <td class="num-col">{{ row.reorderLevel }}</td>
+              <td><app-status-badge [status]="row.status"></app-status-badge></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="enterprise-card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <mat-icon class="title-icon navy-text">history</mat-icon>
+          <h2>Recent Stock Movements</h2>
+        </div>
+        <a routerLink="/movements" class="view-all-link">
+          View All <mat-icon>arrow_forward</mat-icon>
+        </a>
+      </div>
+
+      <div *ngIf="recentMovements().length === 0" class="empty-state compact-empty">
+        <mat-icon>swap_horiz</mat-icon>
+        <p>No stock movements recorded yet.</p>
+      </div>
+
+      <div *ngIf="recentMovements().length > 0" class="table-scroll">
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Reference No.</th>
+              <th>Item</th>
+              <th>Warehouse</th>
+              <th>Type</th>
+              <th class="num-col">Quantity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of recentMovements()">
+              <td>{{ m.movementDate | date:'MMM d, y' }}</td>
+              <td class="mono-cell">{{ m.referenceNo }}</td>
+              <td class="strong-cell">{{ m.itemName }}</td>
+              <td>{{ m.warehouseName }}</td>
+              <td><app-status-badge [status]="m.movementType"></app-status-badge></td>
+              <td class="num-col strong-cell">{{ m.quantity }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ADMIN BOTTOM ROW: Charts + Quick Actions -->
+  <div class="bottom-grid" *ngIf="authService.isAdmin()">
+    <section class="enterprise-card">
+      <div class="card-header">
+        <h2>Stock by Item / Warehouse</h2>
+        <div class="chart-legend-inline">
+          <span><i class="dot blue-dot"></i> Receipts</span>
+          <span><i class="dot orange-dot"></i> Issues</span>
+        </div>
+      </div>
+
+      <div *ngIf="chartBars().length === 0" class="empty-state compact-empty">
+        <p>Record receipts or issues to visualize stock volume.</p>
+      </div>
+
+      <div *ngIf="chartBars().length > 0" class="bar-chart-wrap">
+        <div class="bar-group" *ngFor="let g of chartBars()" [matTooltip]="g.warehouse + ': Receipts ' + g.receipts + ' / Issues ' + g.issues">
+          <div class="bars-pair">
+            <div class="bar receipt-bar" [style.height.px]="g.receiptHeight">
+              <span class="bar-val">{{ g.receipts }}</span>
+            </div>
+            <div class="bar issue-bar" [style.height.px]="g.issueHeight">
+              <span class="bar-val">{{ g.issues }}</span>
+            </div>
+          </div>
+          <span class="bar-label">{{ g.label }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="enterprise-card">
+      <div class="card-header">
+        <h2>Inventory Overview</h2>
+      </div>
+
+      <div class="donut-layout" *ngIf="donutSegments() as d">
+        <svg viewBox="0 0 130 130" class="donut-svg">
+          <circle cx="65" cy="65" r="50" fill="none" stroke="#eef2f7" stroke-width="18" />
+          <circle cx="65" cy="65" r="50" fill="none" stroke="#16a36a" stroke-width="18" [attr.stroke-dasharray]="d.inDash" transform="rotate(-90 65 65)" />
+          <circle cx="65" cy="65" r="50" fill="none" stroke="#f5b942" stroke-width="18" [attr.stroke-dasharray]="d.lowDash" [attr.stroke-dashoffset]="d.lowOffset" transform="rotate(-90 65 65)" />
+          <circle cx="65" cy="65" r="50" fill="none" stroke="#dc3545" stroke-width="18" [attr.stroke-dasharray]="d.outDash" [attr.stroke-dashoffset]="d.outOffset" transform="rotate(-90 65 65)" />
+          <text x="65" y="61" text-anchor="middle" class="donut-pct">{{ d.inStockPct }}%</text>
+          <text x="65" y="78" text-anchor="middle" class="donut-sub">In Stock</text>
+        </svg>
+
+        <div class="donut-legend">
+          <div class="legend-row"><span class="dot green-dot"></span><span>In Stock ({{ d.inStockPct }}%)</span></div>
+          <div class="legend-row"><span class="dot amber-dot"></span><span>Low Stock ({{ d.lowPct }}%)</span></div>
+          <div class="legend-row"><span class="dot red-dot"></span><span>Out of Stock ({{ d.outPct }}%)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="enterprise-card">
+      <div class="card-header"><h2>Quick Actions</h2></div>
+      <div class="quick-actions-stack">
+        <button mat-flat-button class="action-btn btn-receipt-green" routerLink="/receipts"><mat-icon>add</mat-icon><span>New Receipt</span></button>
+        <button mat-flat-button class="action-btn btn-issue-orange" routerLink="/issues"><mat-icon>remove</mat-icon><span>New Issue</span></button>
+        <button mat-flat-button class="action-btn btn-primary-navy" routerLink="/reports"><mat-icon>bar_chart</mat-icon><span>View Reports</span></button>
+        <button mat-stroked-button class="action-btn" routerLink="/users"><mat-icon>manage_accounts</mat-icon><span>Manage Users</span></button>
+      </div>
+    </section>
+  </div>
+
+  <!-- STOREKEEPER BOTTOM ROW: Recent Receipts, Recent Issues & Quick Actions -->
+  <div class="bottom-grid" *ngIf="authService.isStorekeeper()">
+    <section class="enterprise-card">
+      <div class="card-header">
+        <h2>Recent Stock Receipts</h2>
+        <a routerLink="/receipts" class="view-all-link">Record <mat-icon>arrow_forward</mat-icon></a>
+      </div>
+      <div class="table-scroll">
+        <table class="mini-table">
+          <thead>
+            <tr><th>Date</th><th>Ref</th><th>Item</th><th class="num-col">Qty</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of recentReceipts()">
+              <td>{{ r.receiptDate | date:'MMM d' }}</td>
+              <td class="mono-cell">{{ r.referenceNo }}</td>
+              <td class="strong-cell">{{ r.itemName }}</td>
+              <td class="num-col strong-cell" style="color:#16a36a">+{{ r.quantity }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="enterprise-card">
+      <div class="card-header">
+        <h2>Recent Stock Issues</h2>
+        <a routerLink="/issues" class="view-all-link">Record <mat-icon>arrow_forward</mat-icon></a>
+      </div>
+      <div class="table-scroll">
+        <table class="mini-table">
+          <thead>
+            <tr><th>Date</th><th>Ref</th><th>Item</th><th class="num-col">Qty</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let iss of recentIssues()">
+              <td>{{ iss.issueDate | date:'MMM d' }}</td>
+              <td class="mono-cell">{{ iss.referenceNo }}</td>
+              <td class="strong-cell">{{ iss.itemName }}</td>
+              <td class="num-col strong-cell" style="color:#d97706">-{{ iss.quantity }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="enterprise-card">
+      <div class="card-header"><h2>Quick Actions</h2></div>
+      <div class="quick-actions-stack">
+        <button mat-flat-button class="action-btn btn-receipt-green" routerLink="/receipts"><mat-icon>add</mat-icon><span>New Receipt</span></button>
+        <button mat-flat-button class="action-btn btn-issue-orange" routerLink="/issues"><mat-icon>remove</mat-icon><span>New Issue</span></button>
+        <button mat-flat-button class="action-btn btn-primary-navy" routerLink="/items"><mat-icon>inventory_2</mat-icon><span>Browse Inventory</span></button>
+        <button mat-stroked-button class="action-btn" routerLink="/reports"><mat-icon>bar_chart</mat-icon><span>View Reports</span></button>
+      </div>
+    </section>
+  </div>
+</ng-container>
